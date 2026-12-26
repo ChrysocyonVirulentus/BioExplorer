@@ -1,0 +1,13 @@
+# Todo lo de Python
+.bioexplorer/
+.pytest_cache/
+__pycache__/
+
+# Cache
+cache_bioexplorer/
+
+# resultados
+resultados/
+
+# Vscode
+.vscode/
