@@ -6,6 +6,7 @@ caché en disco (cada consulta se descarga una sola vez y luego se lee de caché
 import asyncio
 import hashlib
 import json
+import threading
 import time
 from pathlib import Path
 from typing import Optional
@@ -31,6 +32,9 @@ class Conector:
     entidades: tuple = ()
     taxones: Optional[tuple] = None
     por_segundo = 3.0
+    # Compartido por todas las instancias: {fuente: próximo turno libre}
+    _turnos: dict = {}
+    _candado = threading.Lock()
     max_seguro = 500  # tope por fuente cuando no se pide límite
 
     def __init__(self, cliente: httpx.AsyncClient, carpeta_cache: Optional[Path] = None,
@@ -38,8 +42,6 @@ class Conector:
         self.cliente = cliente
         self.carpeta_cache = Path(carpeta_cache) if carpeta_cache else None
         self.dias_cache = dias_cache
-        self._turno = asyncio.Lock()
-        self._ultima = 0.0
 
     def cubre(self, entidad: str, taxon_id: Optional[int]) -> bool:
         """
@@ -63,6 +65,13 @@ class Conector:
             (lista de entidades, total disponible en la fuente)
         """
         raise NotImplementedError("Subclases deben implementar buscar")
+
+    async def _esperar_turno(self):
+        """Pausa entre llamadas (como time.sleep, pero sin bloquear a las demás tareas)."""
+        with self._candado:
+            turno = max(time.monotonic(), self._turnos.get(self.nombre, 0.0))
+            self._turnos[self.nombre] = turno + 1 / self.por_segundo
+        await asyncio.sleep(max(0.0, turno - time.monotonic()))
 
     async def _pedir(self, url: str, parametros: Optional[dict] = None,
                      formato: str = "json", metodo: str = "GET", cachear: bool = True) -> tuple:
@@ -89,10 +98,7 @@ class Conector:
 
         envio = {"data" if metodo == "POST" else "params": parametros}
         for intento in range(3):
-            async with self._turno:
-                espera = 1 / self.por_segundo - (time.monotonic() - self._ultima)
-                await asyncio.sleep(max(0.0, espera))
-                self._ultima = time.monotonic()
+            await self._esperar_turno()
             try:
                 respuesta = await self.cliente.request(metodo, url, **envio)
                 if respuesta.status_code == 429 or respuesta.status_code >= 500:

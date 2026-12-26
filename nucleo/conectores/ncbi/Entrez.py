@@ -58,10 +58,10 @@ class Entrez(Conector):
         return datos.get("result", {})
 
     async def efetch(self, db: str, ids: list, rettype: str = "fasta",
-                     retmode: str = "text") -> str:
+                     retmode: str = "text", **extra) -> str:
         """Registros completos (fasta, gb, gff3, xml...)."""
         return await self._eutil("efetch.fcgi", "text", "POST", db=db, id=",".join(ids),
-                                 rettype=rettype, retmode=retmode)
+                                 rettype=rettype, retmode=retmode, **extra)
 
     async def elink(self, origen: str, destino: str, ids: list) -> dict:
         """Registros relacionados entre bases (ej.: gene -> protein)."""

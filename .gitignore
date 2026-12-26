@@ -2,6 +2,7 @@
 .bioexplorer/
 .pytest_cache/
 __pycache__/
+bioexplorer.egg-info/
 
 # Cache
 cache_bioexplorer/

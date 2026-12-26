@@ -29,6 +29,8 @@ class UniProt(Conector):
         if PATRON_ACCESSION.fullmatch(texto.upper()):
             return f"accession:{texto.upper().split('-')[0]}"
         limpio = texto.replace('"', "")
+        if m := re.fullmatch(r"GeneID:(\d+)", limpio):
+            return f"xref:geneid-{m[1]}"
         if re.fullmatch(r"(NP|XP|YP|WP|AP)_\d+(\.\d+)?", limpio):
             return f"xref:refseq-{limpio}"
         consulta = f'gene:"{limpio}"'

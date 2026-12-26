@@ -15,3 +15,10 @@ Consultas simultáneas a bases de datos biológicas.
 
 Genera entidades, características e identificadores en .csv y .tsv.
 Los registros equivalentes comparten la columna `grupo`; no se borra ninguno.
+
+## Flujo gen -> transcrito -> proteína
+
+    bioexplorer flujo gba-1 -e c_elegans
+
+Genera características genéticas (posición, hebra, exones), alias, relaciones y
+dominios (.csv y .tsv) y secuencias de genes, transcritos, CDS y proteínas (.fasta).

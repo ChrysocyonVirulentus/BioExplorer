@@ -5,6 +5,8 @@ import asyncio
 import click
 
 from nucleo import BioExplorer
+from nucleo.grafo.FlujoInformacion import construir
+from nucleo.utiles.ExportarFlujo import exportar_flujo
 from nucleo.utiles.Exportar import exportar
 
 
@@ -34,6 +36,25 @@ def buscar(consultas, especie, limite, salida):
                     click.echo(f"  Error en {fuente}: {error}")
                 for ruta in exportar(r, salida, nombre):
                     click.echo(f"  Generado: {ruta}")
+    asyncio.run(tarea())
+
+
+@cli.command()
+@click.argument("consulta")
+@click.option("--especie", "-e", help="Especie o taxID")
+@click.option("--limite", "-l", type=click.IntRange(min=1), default=5,
+              show_default=True, help="Máximo de genes a procesar")
+@click.option("--salida", "-s", default="resultados", help="Carpeta de salida")
+def flujo(consulta, especie, limite, salida):
+    """Gen -> transcrito -> proteína, con secuencias y posición genómica."""
+    async def tarea():
+        async with BioExplorer() as bio:
+            grafo, avisos = await construir(bio, consulta, especie, limite)
+        for aviso in avisos:
+            click.echo(f"Aviso: {aviso}")
+        nombre = "flujo_" + "".join(c if c.isalnum() else "_" for c in consulta)[:40]
+        for ruta in exportar_flujo(grafo, salida, nombre):
+            click.echo(f"Generado: {ruta}")
     asyncio.run(tarea())
 
 
