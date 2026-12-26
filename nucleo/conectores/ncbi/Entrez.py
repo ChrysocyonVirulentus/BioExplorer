@@ -1,10 +1,10 @@
 """
-Las nueve E-utilities de NCBI, un método por cada una.
-Manual: https://www.ncbi.nlm.nih.gov/books/NBK25501/
+    Las nueve E-utilities de NCBI, un método por cada una.
+    Manual: https://www.ncbi.nlm.nih.gov/books/NBK25501/
 
-Variables de entorno opcionales:
-    NCBI_EMAIL: contacto que pide NCBI
-    NCBI_API_KEY: sube el límite de 3 a 10 llamadas por segundo
+    Variables de entorno opcionales:
+        NCBI_EMAIL: contacto que pide NCBI
+        NCBI_API_KEY: sube el límite de 3 a 10 llamadas por segundo
 """
 
 import os
