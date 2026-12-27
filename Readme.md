@@ -22,3 +22,11 @@ Los registros equivalentes comparten la columna `grupo`; no se borra ninguno.
 
 Genera características genéticas (posición, hebra, exones), alias, relaciones y
 dominios (.csv y .tsv) y secuencias de genes, transcritos, CDS y proteínas (.fasta).
+
+`flujo` muestra el árbol en la terminal y guarda `_grafo.json` para la web.
+Con `--completo` suma UniRef, coordenadas, ortólogos/homeólogos y PubMed.
+
+## Secuencias
+
+    bioexplorer tablas
+    bioexplorer secuencia ATGAAA -o traducir --taxon 6239

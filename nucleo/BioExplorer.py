@@ -14,7 +14,7 @@ import httpx
 
 from nucleo.buscadores.Buscadores import (BuscadorGenes, BuscadorProteinas,
                                                BuscadorTranscritos)
-from nucleo.conectores import UniProt  # noqa: F401  (se registra al importar)
+from nucleo.conectores import Complementos, UniProt  # noqa: F401  (se registra al importar)
 from nucleo.conectores.ncbi import NCBI  # noqa: F401
 from nucleo.entidades import Resultado
 from nucleo.Registro_Fuentes import FUENTES

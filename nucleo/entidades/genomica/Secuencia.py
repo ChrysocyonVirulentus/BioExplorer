@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from Bio.Data import CodonTable
 from Bio.Seq import Seq
 from Bio.SeqUtils import gc_fraction
 from Bio.SeqUtils.ProtParam import ProteinAnalysis
@@ -46,6 +47,11 @@ class Secuencia:
         cuerpo = self.texto[inicio_codon - 1:]
         cuerpo = cuerpo[:len(cuerpo) - len(cuerpo) % 3]
         return Secuencia(str(Seq(cuerpo).translate(table=tabla, to_stop=hasta_stop)))
+
+    @staticmethod
+    def tablas_disponibles() -> dict:
+        """{número: nombre} de los códigos genéticos de BioPython."""
+        return {n: t.names[0] for n, t in sorted(CodonTable.unambiguous_dna_by_id.items())}
 
     def contenido_gc(self) -> float:
         """Fracción de G+C (0 a 1)."""

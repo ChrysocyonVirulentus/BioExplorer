@@ -47,7 +47,7 @@ def _simulada(p):
     url, cuerpo = str(p.url), p.content.decode()
     if "uniprot" in url:
         return httpx.Response(200, json={"results": [{
-            "primaryAccession": "G5XXX0", "uniProtKBCrossReferences": [
+            "primaryAccession": "G5XXX0", "keywords": [{"name": "Lisosoma"}], "uniProtKBCrossReferences": [
                 {"database": "RefSeq", "id": "NP_1.1"}]}]})
     if "esearch" in url:
         return httpx.Response(200, json={"esearchresult": {"count": "1", "idlist": ["1"]}})
@@ -68,14 +68,20 @@ def test_flujo(tmp_path):
         cliente = httpx.AsyncClient(transport=httpx.MockTransport(_simulada))
         async with cliente, BioExplorer(None, None, cliente) as bio:
             return await construir(bio, "abc-1")
-    grafo, avisos = asyncio.run(tarea())
-    assert not avisos, avisos
+    flujo = asyncio.run(tarea())
+    grafo = flujo.grafo
+    assert not flujo.avisos, flujo.avisos
     assert set(grafo.nodos) == {"GeneID:1", "NM_1.1", "NP_1.1"}  # sin el vecino
     assert ("NM_1.1", "NP_1.1", "se_traduce_en") in grafo.aristas
     for nombre in ("CELE_X", "WBGene1", "abc-1"):
         assert grafo.buscar(nombre)
     assert grafo.buscar("G5XXX0")[0].id == "NP_1.1"
+    assert grafo.nodos["NP_1.1"].atributos["anotaciones"][0]["valor"] == "Lisosoma"
     # hebra negativa: la posición 1 de la región es la 117 del cromosoma
     assert grafo.nodos["NM_1.1"].atributos["exones"] == [(102, 107), (112, 117)]
-    assert grafo.nodos["NP_1.1"].atributos["traduccion_coincide"]
-    assert len(exportar_flujo(grafo, tmp_path, "abc")) == 12
+    assert grafo.nodos["NP_1.1"].atributos["origen_secuencia"] == "ncbi_genpept"
+    d = flujo.nodo("CELE_X")
+    assert d["hijos"][0]["hijos"][0]["id"] == "NP_1.1"
+    assert d["hijos"][0]["subpartes"]["intrones"] == [(108, 111)]
+    assert "└── proteina NP_1.1" in flujo.arbol()
+    assert len(exportar_flujo(flujo, tmp_path, "abc")) == 15

@@ -3,6 +3,7 @@
 import re
 
 from nucleo.conectores.Conector_Base import Conector
+from nucleo.conectores.UniProtAnotaciones import anotar
 from nucleo.entidades import Caracteristica, Identificador, Proteina, Referencia
 from nucleo.Registro_Fuentes import registrar_fuente
 
@@ -96,6 +97,7 @@ class UniProt(Conector):
                 for t in c.get("texts", [])
             ],
             identificadores=self._identificadores(registro),
+            anotaciones=anotar(registro),
             caracteristicas=caracteristicas,
             referencias=[Referencia(fuente=self.nombre, id=acc, version=version)],
         )

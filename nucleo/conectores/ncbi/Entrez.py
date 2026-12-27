@@ -1,10 +1,10 @@
 """
-    Las nueve E-utilities de NCBI, un método por cada una.
-    Manual: https://www.ncbi.nlm.nih.gov/books/NBK25501/
+Las nueve E-utilities de NCBI, un método por cada una.
+Manual: https://www.ncbi.nlm.nih.gov/books/NBK25501/
 
-    Variables de entorno opcionales:
-        NCBI_EMAIL: contacto que pide NCBI
-        NCBI_API_KEY: sube el límite de 3 a 10 llamadas por segundo
+Variables de entorno opcionales:
+    NCBI_EMAIL: contacto que pide NCBI
+    NCBI_API_KEY: sube el límite de 3 a 10 llamadas por segundo
 """
 
 import os
@@ -97,3 +97,30 @@ class Entrez(Conector):
         bdata = "\r".join("|".join(map(str, c)) + "|" for c in citas)
         texto = await self._eutil("ecitmatch.cgi", "text", db="pubmed", retmode="xml", bdata=bdata)
         return [tuple(l.split("|")[5:7]) for l in texto.splitlines() if l.count("|") >= 6]
+
+    async def codigo_genetico(self, taxon_id: int) -> dict:
+        """Tablas de codones del organismo según NCBI Taxonomy."""
+        raiz = ET.fromstring(await self._eutil("efetch.fcgi", "text", db="taxonomy",
+                                               id=str(taxon_id), retmode="xml"))
+        nuclear = raiz.findtext("Taxon/GeneticCode/GCId")
+        if nuclear is None:
+            raise ErrorFuente(f"taxID {taxon_id} sin código genético")
+        mito = raiz.findtext("Taxon/MitoGeneticCode/MGCId")
+        return {"nuclear": int(nuclear), "mitocondrial": int(mito) if mito else None}
+
+    async def publicaciones(self, id_gen: str, maximo: int = 50) -> tuple:
+        """Artículos de PubMed ligados a un gen (ELink + ESummary) y su total."""
+        datos = await self.elink("gene", "pubmed", [id_gen])
+        ids = [i for s in datos.get("linksets", []) for b in s.get("linksetdbs", [])
+               if b.get("linkname") == "gene_pubmed" for i in b.get("links", [])]
+        ids = [str(i) for i in ids]
+        if not ids:
+            return [], 0
+        resumen = await self.esummary("pubmed", ids[:maximo])
+        salida = []
+        for i in resumen.get("uids", []):
+            r = resumen[i]
+            doi = next((a["value"] for a in r.get("articleids", []) if a["idtype"] == "doi"), "")
+            salida.append({"categoria": "publicacion", "id": i, "valor": r.get("title", ""),
+                           "detalle": f"{r.get('source', '')} {r.get('pubdate', '')} {doi}".strip()})
+        return salida, len(ids)

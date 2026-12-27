@@ -5,6 +5,7 @@ import asyncio
 import click
 
 from nucleo import BioExplorer
+from nucleo.entidades.genomica.Secuencia import Secuencia
 from nucleo.grafo.FlujoInformacion import construir
 from nucleo.utiles.ExportarFlujo import exportar_flujo
 from nucleo.utiles.Exportar import exportar
@@ -45,15 +46,18 @@ def buscar(consultas, especie, limite, salida):
 @click.option("--limite", "-l", type=click.IntRange(min=1), default=5,
               show_default=True, help="Máximo de genes a procesar")
 @click.option("--salida", "-s", default="resultados", help="Carpeta de salida")
-def flujo(consulta, especie, limite, salida):
+@click.option("--completo", is_flag=True,
+              help="Suma UniRef, coordenadas, ortólogos/homeólogos y PubMed")
+def flujo(consulta, especie, limite, salida, completo):
     """Gen -> transcrito -> proteína, con secuencias y posición genómica."""
     async def tarea():
         async with BioExplorer() as bio:
-            grafo, avisos = await construir(bio, consulta, especie, limite)
-        for aviso in avisos:
+            resultado = await construir(bio, consulta, especie, limite, completo)
+        click.echo(resultado.arbol())
+        for aviso in resultado.avisos:
             click.echo(f"Aviso: {aviso}")
         nombre = "flujo_" + "".join(c if c.isalnum() else "_" for c in consulta)[:40]
-        for ruta in exportar_flujo(grafo, salida, nombre):
+        for ruta in exportar_flujo(resultado, salida, nombre):
             click.echo(f"Generado: {ruta}")
     asyncio.run(tarea())
 
@@ -66,6 +70,39 @@ def corregir(termino):
         async with BioExplorer(fuentes=["ncbi"]) as bio:
             click.echo(await bio.conectores[0].espell(termino) or "Sin sugerencias")
     asyncio.run(tarea())
+
+
+@cli.command()
+def tablas():
+    """Lista los códigos genéticos de BioPython."""
+    for numero, nombre in Secuencia.tablas_disponibles().items():
+        click.echo(f"{numero}\t{nombre}")
+
+
+@cli.command()
+@click.argument("secuencia")
+@click.option("--operacion", "-o", required=True, type=click.Choice(
+    ["complemento", "reversa_complementaria", "transcribir", "traducir"]))
+@click.option("--tabla", "-t", type=int, help="Código genético (ver `tablas`)")
+@click.option("--taxon", type=int, help="Toma el código del organismo desde NCBI")
+@click.option("--mitocondrial", is_flag=True)
+def secuencia(secuencia, operacion, tabla, taxon, mitocondrial):
+    """Herramientas manuales sobre una secuencia."""
+    async def codigo():
+        async with BioExplorer(fuentes=["ncbi"]) as bio:
+            return await bio.conectores[0].codigo_genetico(taxon)
+
+    s = Secuencia("".join(secuencia.split()))
+    if operacion != "traducir":
+        click.echo(getattr(s, operacion)().texto)
+        return
+    if tabla is None:
+        if taxon is None:
+            raise click.UsageError("Para traducir indique --tabla o --taxon")
+        tabla = asyncio.run(codigo())["mitocondrial" if mitocondrial else "nuclear"]
+    if tabla not in Secuencia.tablas_disponibles():
+        raise click.UsageError(f"Tabla no disponible: {tabla}")
+    click.echo(s.traducir(tabla).texto)
 
 
 if __name__ == "__main__":
